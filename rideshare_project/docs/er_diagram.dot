@@ -1,0 +1,137 @@
+// RideShare ER diagram source.
+// Render with:  dot -Tsvg docs/er_diagram.dot -o reports/img/er_diagram.svg
+digraph rideshare {
+  graph [rankdir=LR, splines=ortho, nodesep=0.35, ranksep=0.9,
+         fontname="Helvetica", bgcolor="white"];
+  node  [shape=plain, fontname="Helvetica", fontsize=10];
+  edge  [color="#8b8b99", arrowsize=0.6, fontname="Helvetica", fontsize=9,
+         fontcolor="#555561"];
+
+  zones [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#c9c9d4">
+      <TR><TD BGCOLOR="#4c3bb8"><FONT COLOR="white"><B>zones</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#f4f2ff"><B>zone_id</B> <FONT COLOR="#7a7a8a">serial PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">zone_name</TD></TR>
+      <TR><TD ALIGN="LEFT">city</TD></TR>
+      <TR><TD ALIGN="LEFT">zone_type</TD></TR>
+      <TR><TD ALIGN="LEFT">center_lat</TD></TR>
+      <TR><TD ALIGN="LEFT">center_lng</TD></TR>
+    </TABLE>>];
+
+  riders [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#c9c9d4">
+      <TR><TD BGCOLOR="#4c3bb8"><FONT COLOR="white"><B>riders</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#f4f2ff"><B>rider_id</B> <FONT COLOR="#7a7a8a">serial PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">full_name</TD></TR>
+      <TR><TD ALIGN="LEFT">email <FONT COLOR="#7a7a8a">UK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">phone</TD></TR>
+      <TR><TD ALIGN="LEFT">signup_date</TD></TR>
+      <TR><TD ALIGN="LEFT">home_zone_id <FONT COLOR="#a05a00">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">is_active</TD></TR>
+    </TABLE>>];
+
+  drivers [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#c9c9d4">
+      <TR><TD BGCOLOR="#4c3bb8"><FONT COLOR="white"><B>drivers</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#f4f2ff"><B>driver_id</B> <FONT COLOR="#7a7a8a">serial PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">full_name</TD></TR>
+      <TR><TD ALIGN="LEFT">email <FONT COLOR="#7a7a8a">UK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">license_number <FONT COLOR="#7a7a8a">UK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">joined_date</TD></TR>
+      <TR><TD ALIGN="LEFT">home_zone_id <FONT COLOR="#a05a00">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">driver_status</TD></TR>
+    </TABLE>>];
+
+  vehicles [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#c9c9d4">
+      <TR><TD BGCOLOR="#4c3bb8"><FONT COLOR="white"><B>vehicles</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#f4f2ff"><B>vehicle_id</B> <FONT COLOR="#7a7a8a">serial PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">driver_id <FONT COLOR="#a05a00">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">plate_number <FONT COLOR="#7a7a8a">UK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">make / model</TD></TR>
+      <TR><TD ALIGN="LEFT">category</TD></TR>
+      <TR><TD ALIGN="LEFT">seats</TD></TR>
+      <TR><TD ALIGN="LEFT">is_active</TD></TR>
+    </TABLE>>];
+
+  fare_rules [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#c9c9d4">
+      <TR><TD BGCOLOR="#1f7a6b"><FONT COLOR="white"><B>fare_rules</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#e9f7f4"><B>category</B> <FONT COLOR="#7a7a8a">PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">base_fare</TD></TR>
+      <TR><TD ALIGN="LEFT">per_km / per_min</TD></TR>
+      <TR><TD ALIGN="LEFT">min_fare</TD></TR>
+      <TR><TD ALIGN="LEFT">cancellation_fee</TD></TR>
+    </TABLE>>];
+
+  trips [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#b9b9c9">
+      <TR><TD BGCOLOR="#2b2b6b"><FONT COLOR="white"><B>trips</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#eeeffb"><B>trip_id</B> <FONT COLOR="#7a7a8a">bigserial PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">rider_id <FONT COLOR="#a05a00">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">driver_id <FONT COLOR="#a05a00">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">vehicle_id <FONT COLOR="#a05a00">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">pickup_zone_id <FONT COLOR="#a05a00">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">dropoff_zone_id <FONT COLOR="#a05a00">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">requested_at / accepted_at</TD></TR>
+      <TR><TD ALIGN="LEFT">pickup_at / completed_at</TD></TR>
+      <TR><TD ALIGN="LEFT">trip_status</TD></TR>
+      <TR><TD ALIGN="LEFT">distance_km / duration_min</TD></TR>
+      <TR><TD ALIGN="LEFT">surge_multiplier</TD></TR>
+    </TABLE>>];
+
+  fares [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#c9c9d4">
+      <TR><TD BGCOLOR="#1f7a6b"><FONT COLOR="white"><B>fares</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#e9f7f4"><B>fare_id</B> <FONT COLOR="#7a7a8a">bigserial PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">trip_id <FONT COLOR="#a05a00">FK</FONT> <FONT COLOR="#7a7a8a">UK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">base_fare</TD></TR>
+      <TR><TD ALIGN="LEFT">distance_fare / time_fare</TD></TR>
+      <TR><TD ALIGN="LEFT">surge_component</TD></TR>
+      <TR><TD ALIGN="LEFT">discount</TD></TR>
+      <TR><TD ALIGN="LEFT"><B>total_fare</B> <FONT COLOR="#1f7a6b">trigger</FONT></TD></TR>
+    </TABLE>>];
+
+  payments [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#c9c9d4">
+      <TR><TD BGCOLOR="#1f7a6b"><FONT COLOR="white"><B>payments</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#e9f7f4"><B>payment_id</B> <FONT COLOR="#7a7a8a">bigserial PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">trip_id <FONT COLOR="#a05a00">FK</FONT> <FONT COLOR="#7a7a8a">UK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">amount</TD></TR>
+      <TR><TD ALIGN="LEFT">payment_method</TD></TR>
+      <TR><TD ALIGN="LEFT">payment_status</TD></TR>
+      <TR><TD ALIGN="LEFT">paid_at</TD></TR>
+    </TABLE>>];
+
+  trip_ratings [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#c9c9d4">
+      <TR><TD BGCOLOR="#1f7a6b"><FONT COLOR="white"><B>trip_ratings</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#e9f7f4"><B>trip_id</B> <FONT COLOR="#7a7a8a">PK, FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">rider_rating</TD></TR>
+      <TR><TD ALIGN="LEFT">driver_rating</TD></TR>
+      <TR><TD ALIGN="LEFT">rider_comment</TD></TR>
+      <TR><TD ALIGN="LEFT">rated_at</TD></TR>
+    </TABLE>>];
+
+  trip_status_log [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#c9c9d4">
+      <TR><TD BGCOLOR="#5a5a6b"><FONT COLOR="white"><B>trip_status_log</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#f2f2f5"><B>log_id</B> <FONT COLOR="#7a7a8a">bigserial PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">trip_id <FONT COLOR="#a05a00">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">old_status / new_status</TD></TR>
+      <TR><TD ALIGN="LEFT">changed_at</TD></TR>
+    </TABLE>>];
+
+  zones   -> riders  [label="1 : N home zone"];
+  zones   -> drivers [label="1 : N home zone"];
+  riders  -> trips   [label="1 : N"];
+  drivers -> trips   [label="1 : N"];
+  drivers -> vehicles[label="1 : N"];
+  vehicles-> trips   [label="1 : N"];
+  zones   -> trips   [label="1 : N pickup / drop-off"];
+  trips   -> fares   [label="1 : 1"];
+  trips   -> payments[label="1 : 1"];
+  trips   -> trip_ratings [label="1 : 0..1"];
+  trips   -> trip_status_log [label="1 : N audit"];
+  fare_rules -> fares [label="tariff by category", style=dashed];
+}

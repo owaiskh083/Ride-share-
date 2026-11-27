@@ -1,0 +1,9 @@
+# Python packages used by the project (all installed in the course image)
+psycopg2-binary>=2.9
+pymongo>=4.6
+pandas>=2.0
+matplotlib>=3.7
+jupyter>=1.0
+nbformat>=5.9
+nbconvert>=7.0
+flask>=3.0

@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RideShare - Cab Trip and Driver Performance Analytics</title>
+<style>
+  @page { size: A4; margin: 17mm 16mm 18mm; }
+
+  :root {
+    --ink: #16161d;
+    --muted: #5c5c6b;
+    --line: #d8d8e0;
+    --accent: #4c3bb8;
+    --accent-soft: #f4f2ff;
+    --teal: #1f7a6b;
+    --teal-soft: #e9f7f4;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: #fff;
+    font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    font-size: 10.5pt;
+    line-height: 1.55;
+  }
+
+  .page { max-width: 176mm; margin: 0 auto; padding: 0; }
+
+  h1, h2, h3, h4, .meta, table, figcaption, pre, .callout, .kv {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+  }
+
+  h1 { font-size: 25pt; line-height: 1.15; margin: 0 0 6mm; letter-spacing: -0.02em; }
+  h2 {
+    font-size: 14pt; margin: 11mm 0 3mm; padding-bottom: 1.6mm;
+    border-bottom: 1.2pt solid var(--accent); color: var(--accent);
+    break-after: avoid; page-break-after: avoid;
+  }
+  h3 { font-size: 11pt; margin: 7mm 0 2mm; break-after: avoid; page-break-after: avoid; }
+  p { margin: 0 0 3.2mm; }
+  ul, ol { margin: 0 0 3.5mm; padding-left: 5.5mm; }
+  li { margin-bottom: 1.2mm; }
+
+  /* ---------- cover ---------- */
+  .cover { padding-top: 14mm; }
+  .cover .rule { height: 3pt; background: var(--accent); width: 34mm; margin-bottom: 9mm; }
+  .kicker {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 8.5pt; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 4mm;
+  }
+  .lede { font-size: 12pt; color: #2c2c38; max-width: 150mm; }
+  .meta {
+    margin-top: 12mm; border-top: 1pt solid var(--line); padding-top: 4mm;
+    display: grid; grid-template-columns: 32mm 1fr; gap: 1.6mm 4mm;
+    font-size: 9pt; color: #33333d;
+  }
+  .meta dt { color: var(--muted); }
+  .meta dd { margin: 0; }
+
+  .abstract {
+    margin-top: 10mm; padding: 5mm 6mm; background: #f7f7fa;
+    border-left: 3pt solid var(--accent); font-size: 9.8pt;
+  }
+  .abstract h4 {
+    margin: 0 0 2mm; font-size: 8.5pt; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
+  }
+
+  /* ---------- structure ---------- */
+  section { break-before: page; page-break-before: always; }
+  section.first { break-before: auto; page-break-before: auto; }
+
+  table {
+    width: 100%; border-collapse: collapse; font-size: 8.6pt;
+    margin: 2mm 0 4mm; break-inside: avoid; page-break-inside: avoid;
+  }
+  th, td { text-align: left; padding: 1.7mm 2.2mm; border-bottom: 0.6pt solid var(--line); vertical-align: top; }
+  th { background: var(--accent-soft); color: #2b2b45; font-weight: 600; font-size: 8.2pt;
+       text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1pt solid #c9c5ec; }
+  tbody tr:nth-child(even) { background: #fbfbfd; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  code, pre { background: #f4f4f7; border-radius: 2pt; }
+  code { padding: 0.3mm 1mm; font-size: 8.4pt; }
+  pre {
+    font-size: 7.8pt; line-height: 1.45; padding: 3mm 3.5mm; overflow-x: auto;
+    border: 0.6pt solid var(--line); break-inside: avoid; page-break-inside: avoid;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+
+  figure { margin: 4mm 0 5mm; break-inside: avoid; page-break-inside: avoid; }
+  figure img { width: 100%; height: auto; border: 0.6pt solid var(--line); }
+  figcaption { font-size: 8.2pt; color: var(--muted); margin-top: 1.6mm; }
+  figcaption b { color: #33333d; }
+
+  .callout {
+    padding: 3mm 4mm; background: var(--teal-soft); border-left: 3pt solid var(--teal);
+    font-size: 8.9pt; margin: 3mm 0 4mm; break-inside: avoid;
+  }
+  .callout strong { color: #145245; }
+
+  .kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm; margin: 3mm 0 5mm; }
+  .kv div { border: 0.6pt solid var(--line); padding: 2.6mm 3mm; }
+  .kv .v { font-size: 14pt; font-weight: 700; letter-spacing: -0.01em; display: block; }
+  .kv .l { font-size: 7.6pt; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+
+  .cols { columns: 2; column-gap: 7mm; }
+
+  footer.end {
+    margin-top: 12mm; border-top: 0.6pt solid var(--line); padding-top: 3mm;
+    font-family: "Helvetica Neue", Arial, sans-serif; font-size: 7.8pt; color: var(--muted);
+  }
+  a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ============================ COVER ============================ -->
+<header class="cover first">
+  <div class="rule"></div>
+  <div class="kicker">DBMS for Analytics &middot; 25MSDA1S04 &middot; Project 10 &middot; Transport</div>
+  <h1>RideShare</h1>
+  <p class="lede">Cab trip and driver performance analytics: a normalized relational core for
+  money and operations, a document store for GPS telemetry, and the analysis that turns
+  both into answers about demand, pricing and driver quality.</p>
+
+  <dl class="meta">
+    <dt>Course</dt><dd>DBMS for Analytics (25MSDA1S04), M.Sc. Data Science</dd>
+    <dt>Problem</dt><dd>10 &mdash; RideShare: Cab Trip and Driver Performance Analytics</dd>
+    <dt>Stack</dt><dd>PostgreSQL 18 &middot; MongoDB 8.0 &middot; Python 3 (psycopg2, pymongo, pandas, matplotlib) &middot; Flask</dd>
+    <dt>Volume</dt><dd>1,508 trips &middot; 5,400+ relational rows &middot; 1,232 telemetry documents &middot; 38,456 GPS pings</dd>
+    <dt>Artefacts</dt><dd><code>sql/</code>, <code>mongodb/</code>, <code>notebooks/</code>, <code>app/</code>, <code>docs/</code>, <code>run.sh</code></dd>
+  </dl>
+
+  <div class="abstract">
+    <h4>Abstract</h4>
+    <p>Ride-hailing platforms must match drivers to demand while keeping riders satisfied and
+    the money straight. This project models a cab aggregator in two stores that play to
+    their strengths: PostgreSQL holds ten tables in third normal form with foreign keys,
+    check constraints, three triggers and five analytical views; MongoDB holds one document
+    per trip with the route LineString and every GPS ping, indexed for geospatial queries.
+    One thousand five hundred and eight trips over sixty days were generated deterministically
+    and loaded through the same triggers the production path uses. The analysis answers seven
+    business questions &mdash; demand windows, zone revenue, surge and completion, driver league
+    tables, rider segments, settlement mix and telemetry pace &mdash; and a small dashboard
+    serves the live numbers.</p>
+  </div>
+</header>
+
+<!-- ============================ 1 ============================ -->
+<section>
+<h2>1. Problem, scope and objectives</h2>
+
+<p>A cab aggregator has to answer questions that cut across operations, finance and
+customer experience: when is demand highest, which zones earn, whether surge pricing
+scares riders away, which drivers underperform, and how the fleet actually moves through
+the city. Answering them needs both a transactional record of what happened and a
+high-volume record of how it happened.</p>
+
+<p>The project therefore has five objectives:</p>
+<ol>
+  <li>Design a normalized relational schema for zones, riders, drivers, vehicles, trips,
+      fares, payments and ratings, with the integrity rules enforced by the database
+      rather than by application code.</li>
+  <li>Load a realistic, reproducible data set large enough for time-series analysis.</li>
+  <li>Model GPS telemetry as documents, with a geospatial index and aggregation pipelines.</li>
+  <li>Answer the analytical questions in SQL and in MongoDB, and compare the two.</li>
+  <li>Deliver something that runs: one command rebuilds both stores and serves a dashboard.</li>
+</ol>
+
+<div class="callout">
+  <strong>Scope.</strong> One city (Bengaluru), 24 operating zones, 60 days of trips, INR
+  tariffs. The data is synthetic and seeded, not a real operator's extract; nothing in the
+  schema or queries depends on that choice.
+</div>
+
+<h3>Tools</h3>
+<table>
+  <thead><tr><th>Layer</th><th>Choice</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>Relational store</td><td>PostgreSQL 18</td><td>Real check constraints, triggers, partial aggregates, window functions, <code>EXPLAIN ANALYZE</code>.</td></tr>
+    <tr><td>Document store</td><td>MongoDB 8.0</td><td>Embedded arrays for pings, 2dsphere indexes for route and point proximity.</td></tr>
+    <tr><td>Analysis</td><td>Python + psycopg2/pymongo, pandas, matplotlib</td><td>DB-API access, cleaning, reproducible charts.</td></tr>
+    <tr><td>Presentation</td><td>Flask + server-rendered HTML</td><td>No build step; reads live views, not cached extracts.</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ============================ 2 ============================ -->
+<section>
+<h2>2. Architecture</h2>
+
+<p>Two stores, one pipeline. PostgreSQL is the system of record: identities, references
+and money. MongoDB is derived data: it is rebuilt from PostgreSQL by an ETL script, and
+never the other way round. That direction matters, because the relational constraints are
+what make the telemetry trustworthy &mdash; a telemetry document always names a trip that
+exists.</p>
+
+<table>
+  <thead><tr><th>Stage</th><th>What happens</th><th>Where</th></tr></thead>
+  <tbody>
+    <tr><td>1. Schema</td><td>Drops and recreates schema <code>rideshare</code>: tables, constraints, triggers, views, indexes.</td><td><code>sql/01_schema.sql</code></td></tr>
+    <tr><td>2. Load</td><td>Inserts reference data and 1,508 trips; completion triggers price each trip; payments are an <code>INSERT &hellip; SELECT</code> from fares.</td><td><code>sql/02_data.sql</code></td></tr>
+    <tr><td>3. ETL</td><td>Joins trips to zones, synthesizes a jittered GPS path and 15&ndash;40 pings per trip, writes documents, builds indexes.</td><td><code>mongodb/etl_trips_to_mongo.py</code></td></tr>
+    <tr><td>4. Analyse</td><td>17 SQL queries and 6 aggregation pipelines into saved output; notebook cleans and charts.</td><td><code>sql/03_queries.sql</code>, <code>mongodb/*.js</code>, <code>notebooks/</code></td></tr>
+    <tr><td>5. Serve</td><td>Flask dashboard reading the views and the telemetry counter.</td><td><code>app/dashboard.py</code></td></tr>
+  </tbody>
+</table>
+
+<h3>Entity&ndash;relationship model</h3>
+<figure>
+  <img src="img/er_diagram.svg" alt="Entity relationship diagram of the rideshare schema">
+  <figcaption><b>Figure 1.</b> Ten tables. <code>trips</code> is the fact table; the dashed edge
+  from <code>fare_rules</code> to <code>fares</code> is the tariff lookup the pricing trigger uses,
+  not a foreign key. Generated from <code>docs/er_diagram.dot</code>.</figcaption>
+</figure>
+</section>
+
+<!-- ============================ 3 ============================ -->
+<section>
+<h2>3. Relational design</h2>
+
+<p>The naive design for this domain is one wide <code>trips</code> table carrying driver name,
+car model, tariff, zone names, payment method and rating on every row. It repeats hundreds
+of facts per trip, and it cannot hold the GPS path without violating first normal form.</p>
+
+<h3>3.1 Normalization</h3>
+
+<p><b>First normal form.</b> Every column holds a single atomic value. The GPS path is a list,
+so it is deliberately kept out of PostgreSQL and stored in a document where a list is a
+first-class value. The relational side has no array or repeating-group column.</p>
+
+<p><b>Second normal form.</b> Every table has a single-column surrogate key, so no non-key
+attribute can depend on part of a composite key. The natural keys that do exist
+(<code>zones(city, zone_name)</code>, <code>vehicles.plate_number</code>,
+<code>drivers.license_number</code>) are enforced with UNIQUE constraints instead of being
+used as primary keys.</p>
+
+<p><b>Third normal form.</b> Every transitive dependency chain was broken into its own table:</p>
+
+<table>
+  <thead><tr><th>Dependency left in a one-table design</th><th>Resolution</th></tr></thead>
+  <tbody>
+    <tr><td><code>trip &rarr; vehicle &rarr; category, seats, plate</code></td><td><code>vehicles</code>, referenced by <code>trips.vehicle_id</code></td></tr>
+    <tr><td><code>category &rarr; base_fare, per_km, per_min, min_fare</code></td><td><code>fare_rules</code>, keyed by <code>category</code></td></tr>
+    <tr><td><code>trip &rarr; rider &rarr; name, email, phone</code></td><td><code>riders</code></td></tr>
+    <tr><td><code>trip &rarr; pickup_zone &rarr; zone_name, city, zone_type</code></td><td><code>zones</code></td></tr>
+    <tr><td><code>trip &rarr; fare &rarr; amount, surge</code></td><td><code>fares</code> (1:1, own lifecycle)</td></tr>
+    <tr><td><code>trip &rarr; payment &rarr; method, status</code></td><td><code>payments</code> (1:1, may be retried)</td></tr>
+    <tr><td><code>trip &rarr; rating &rarr; stars, comment</code></td><td><code>trip_ratings</code> (arrives later, optional)</td></tr>
+  </tbody>
+</table>
+
+<p>Fares and payments look collapsible into <code>trips</code> because they are one-to-one.
+They stay separate because they have different lifecycles: a fare is priced the instant the
+trip completes, while a payment can be pending, failed and retried. The finance report can
+then read money without touching trip detail.</p>
+
+<div class="callout">
+  <strong>The one deliberate exception.</strong> <code>fares.total_fare</code>,
+  <code>distance_fare</code>, <code>time_fare</code> and <code>surge_component</code> are derived
+  from columns in the same row. Keeping them is a performance choice, and it is safe because
+  no client ever writes them: a trigger recomputes every value on insert and on update.
+</div>
+
+<h3>3.2 Table inventory</h3>
+<table>
+  <thead><tr><th>Table</th><th>Rows</th><th>Purpose</th><th>Key constraints</th></tr></thead>
+  <tbody>
+    <tr><td><code>zones</code></td><td class="num">24</td><td>Operational geography: name, type, centroid</td><td>UNIQUE (city, zone_name); zone_type in list</td></tr>
+    <tr><td><code>riders</code></td><td class="num">150</td><td>Customers</td><td>UNIQUE email; FK home zone</td></tr>
+    <tr><td><code>drivers</code></td><td class="num">80</td><td>Fleet partners</td><td>UNIQUE email, license; status in list</td></tr>
+    <tr><td><code>vehicles</code></td><td class="num">85</td><td>Cars and categories</td><td>UNIQUE plate; category, seats, year ranges</td></tr>
+    <tr><td><code>fare_rules</code></td><td class="num">4</td><td>Tariff per category</td><td>PK category; non-negative rates</td></tr>
+    <tr><td><code>trips</code></td><td class="num">1,508</td><td>Booking and journey fact</td><td>Ordered timestamps, status list, surge 1.0&ndash;3.0</td></tr>
+    <tr><td><code>fares</code></td><td class="num">1,232</td><td>Priced journey</td><td>UNIQUE trip_id; total computed by trigger</td></tr>
+    <tr><td><code>payments</code></td><td class="num">1,232</td><td>Settlement</td><td>UNIQUE trip_id; method and status in lists</td></tr>
+    <tr><td><code>trip_ratings</code></td><td class="num">1,123</td><td>Two-sided rating</td><td>PK/FK trip_id; stars 1&ndash;5</td></tr>
+    <tr><td><code>trip_status_log</code></td><td class="num">24</td><td>Status audit trail</td><td>FK trip_id, written only by trigger</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3 Integrity enforced by the database</h3>
+<p>The trip table cannot be put into an impossible state: the check constraint requires
+<code>requested_at &le; accepted_at &le; pickup_at &le; completed_at</code>, positive distance and
+duration, a surge multiplier between 1.0 and 3.0, and distance, duration and completion time
+whenever the status is <code>completed</code>. Child rows of a trip cascade on delete, while
+driver and rider references restrict, so a trip can never lose its participants.</p>
+</section>
+
+<!-- ============================ 4 ============================ -->
+<section>
+<h2>4. Triggers and views</h2>
+
+<p>Three triggers carry the rules that must hold regardless of which client writes:</p>
+
+<table>
+  <thead><tr><th>Trigger</th><th>Timing</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td><code>trg_trip_completion_fare</code></td><td>AFTER INSERT/UPDATE of <code>trip_status</code> on <code>trips</code></td>
+        <td>When a trip reaches <code>completed</code>, reads the tariff for that vehicle's category and inserts or refreshes the <code>fares</code> row.</td></tr>
+    <tr><td><code>trg_fare_autocalculate</code></td><td>BEFORE INSERT/UPDATE on <code>fares</code></td>
+        <td>Sets <code>total_fare = base + distance + time + surge &minus; discount</code>, floored at zero.</td></tr>
+    <tr><td><code>trg_trip_status_audit</code></td><td>AFTER UPDATE OF <code>trip_status</code> on <code>trips</code></td>
+        <td>Appends old and new status to <code>trip_status_log</code>.</td></tr>
+  </tbody>
+</table>
+
+<p>Pricing therefore never appears in the data file. The load script inserts trips, and the
+database bills them:</p>
+
+<pre><code>SELECT t.trip_id, t.distance_km, t.duration_min, t.surge_multiplier,
+       f.base_fare, f.distance_fare, f.time_fare, f.surge_component, f.total_fare
+FROM   trips t JOIN fares f USING (trip_id)
+WHERE  t.trip_id IN (1501, 1502, 1503);</code></pre>
+
+<table>
+  <thead><tr><th class="num">trip</th><th class="num">km</th><th class="num">min</th><th class="num">surge</th>
+    <th class="num">base</th><th class="num">distance</th><th class="num">time</th><th class="num">surge &#8377;</th><th class="num">total</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1501</td><td class="num">7.50</td><td class="num">23.0</td><td class="num">1.00</td><td class="num">65.00</td><td class="num">135.00</td><td class="num">50.60</td><td class="num">0.00</td><td class="num">250.60</td></tr>
+    <tr><td class="num">1502</td><td class="num">8.50</td><td class="num">24.0</td><td class="num">1.00</td><td class="num">45.00</td><td class="num">119.00</td><td class="num">43.20</td><td class="num">0.00</td><td class="num">207.20</td></tr>
+    <tr><td class="num">1503</td><td class="num">9.50</td><td class="num">25.0</td><td class="num">1.00</td><td class="num">45.00</td><td class="num">133.00</td><td class="num">45.00</td><td class="num">0.00</td><td class="num">223.00</td></tr>
+  </tbody>
+</table>
+<p>The same journey length costs more in an SUV (trip 1501) than in a sedan (1503) because
+the trigger read a different row of <code>fare_rules</code> &mdash; no code chose those numbers.</p>
+
+<h3>Analytical views</h3>
+<table>
+  <thead><tr><th>View</th><th>Answers</th><th>Used by</th></tr></thead>
+  <tbody>
+    <tr><td><code>vw_driver_performance</code></td><td>Trips, cancellations, earnings, rating per driver</td><td>Query Q4, dashboard scorecard</td></tr>
+    <tr><td><code>vw_zone_hourly_demand</code></td><td>Requests, wait and surge per zone and hour</td><td>Query Q3</td></tr>
+    <tr><td><code>vw_rider_activity</code></td><td>Lifetime spend, average value, recency</td><td>Query Q6</td></tr>
+    <tr><td><code>vw_daily_revenue</code></td><td>Daily gross revenue split by payment method</td><td>Query Q8, dashboard</td></tr>
+    <tr><td><code>vw_od_matrix</code></td><td>Origin&ndash;destination pairs with distance and fare</td><td>Query Q9, dashboard</td></tr>
+  </tbody>
+</table>
+
+<p>Indexes follow the access patterns rather than being added blindly: every foreign key used
+in a join, <code>requested_at</code> for time filters, <code>trip_status</code> for the funnel
+queries, and the payment method and status for the finance report. Query Q17 prints the plan
+for a three-hour peak window and shows the timestamp index being used instead of a sequential
+scan.</p>
+</section>
+
+<!-- ============================ 5 ============================ -->
+<section>
+<h2>5. Data set</h2>
+
+<p>The data is generated by <code>scripts/generate_data.py</code> with a fixed seed, so every
+rebuild produces identical numbers and the charts in this report are reproducible. Zone
+coordinates are real Bengaluru localities; distances between zones are great-circle distances
+with a road-network factor, and journey times follow a traffic-aware speed distribution.</p>
+
+<div class="kv">
+  <div><span class="v">1,508</span><span class="l">trip requests</span></div>
+  <div><span class="v">1,232</span><span class="l">completed trips</span></div>
+  <div><span class="v">1,232</span><span class="l">fares and payments</span></div>
+  <div><span class="v">1,123</span><span class="l">rated trips</span></div>
+  <div><span class="v">24</span><span class="l">zones, 80 drivers</span></div>
+  <div><span class="v">60</span><span class="l">days covered</span></div>
+</div>
+
+<p>Demand is not uniform: 32% of requests fall in a morning block (08:00&ndash;10:59) and 31% in
+an evening block (17:00&ndash;20:59), with the rest spread across the day. Surge multipliers are
+applied only inside those windows and around nightlife zones, which is what makes the surge
+question in section 6 answerable at all.</p>
+
+<table>
+  <thead><tr><th>Outcome</th><th class="num">Count</th><th class="num">Share</th><th>Note</th></tr></thead>
+  <tbody>
+    <tr><td>Completed</td><td class="num">1,232</td><td class="num">81.7%</td><td>carry a fare and a settlement</td></tr>
+    <tr><td>Cancelled</td><td class="num">190</td><td class="num">12.6%</td><td>no distance, may still have an accept time</td></tr>
+    <tr><td>Accepted / ongoing</td><td class="num">86</td><td class="num">5.7%</td><td>in flight when the extract was taken</td></tr>
+  </tbody>
+</table>
+
+<p>The generator also writes a trigger demonstration at the end of the data file: eight new
+bookings move through <code>requested &rarr; accepted &rarr; ongoing &rarr; completed</code>. Those
+updates are the proof that pricing and auditing fire in the database rather than in a script:
+the audit log ends with 24 rows (three transitions each) and eight fares that no code
+inserted by hand.</p>
+</section>
+
+<!-- ============================ 6 ============================ -->
+<section>
+<h2>6. Analysis and results</h2>
+
+<p>Seventeen queries cover the business questions. Each demonstrates a different technique:
+conditional aggregation, multi-table joins with <code>HAVING</code>, window functions for
+ranking and ranking-within-group, CTE-based comparisons against a benchmark, anti-joins,
+set operations and one execution plan. The notebook repeats the important ones through the
+DB-API driver and charts them.</p>
+
+<div class="kv">
+  <div><span class="v">&#8377;507,298</span><span class="l">gross revenue</span></div>
+  <div><span class="v">&#8377;412</span><span class="l">average fare</span></div>
+  <div><span class="v">13.9 km</span><span class="l">average distance</span></div>
+  <div><span class="v">3.3 min</span><span class="l">average wait</span></div>
+  <div><span class="v">4.45</span><span class="l">mean driver rating</span></div>
+  <div><span class="v">53</span><span class="l">trips with a harsh ping</span></div>
+</div>
+
+<h3>6.1 Demand</h3>
+<figure>
+  <img src="../analysis/charts/01_demand_by_hour.png" alt="Trip requests by hour">
+  <figcaption><b>Figure 2.</b> Requests and completions by hour over 60 days. Two blocks,
+  08:00&ndash;10:59 and 17:00&ndash;20:59, carry 63% of all bookings &mdash; the windows where
+  surge is applied and where idle cars pay for themselves.</figcaption>
+</figure>
+
+<h3>6.2 Revenue by zone</h3>
+<figure>
+  <img src="../analysis/charts/02_revenue_by_zone.png" alt="Revenue by pickup zone">
+  <figcaption><b>Figure 3.</b> Airport pickups lead on revenue (&#8377;40,228 from 39 trips)
+  because of distance, not surge. Business corridors &mdash; Whitefield, Electronic City,
+  Bellandur &mdash; follow on volume: Majestic takes the most trips (71) but ranks fifth on
+  revenue (&#8377;26,489).</figcaption>
+</figure>
+
+<h3>6.3 Does surge cost us bookings?</h3>
+<figure>
+  <img src="../analysis/charts/04_surge_vs_completion.png" alt="Completion rate by surge band">
+  <figcaption><b>Figure 4.</b> Completion stays inside a 76&ndash;84% band across all surge
+  levels. The high bands are not costing bookings, so they lift revenue per completed trip;
+  the dip in 1.20&ndash;1.49 is noise from a smaller sample, not a gradient.</figcaption>
+</figure>
+
+<h3>6.4 Driver performance</h3>
+<figure>
+  <img src="../analysis/charts/06_driver_rating_vs_fare.png" alt="Driver rating versus average fare">
+  <figcaption><b>Figure 5.</b> Rating against average fare, bubble size by completed trips,
+  colour by cancellation rate. There is no visible trade-off: the drivers with the highest
+  fares are not the lowest rated, and the higher-cancellation drivers cluster in the middle
+  of the fare range rather than at the top.</figcaption>
+</figure>
+
+<table>
+  <thead><tr><th class="num">#</th><th>Driver</th><th class="num">Trips</th><th class="num">Earnings</th>
+    <th class="num">Rating</th><th class="num">Cancel %</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1</td><td>Pooja Patel</td><td class="num">31</td><td class="num">&#8377;16,012</td><td class="num">4.48</td><td class="num">5.88</td></tr>
+    <tr><td class="num">2</td><td>Manish Gowda</td><td class="num">22</td><td class="num">&#8377;12,590</td><td class="num">4.24</td><td class="num">13.79</td></tr>
+    <tr><td class="num">3</td><td>Chetan Shetty</td><td class="num">16</td><td class="num">&#8377;12,561</td><td class="num">4.43</td><td class="num">14.29</td></tr>
+    <tr><td class="num">4</td><td>Ishita Joshi</td><td class="num">19</td><td class="num">&#8377;11,875</td><td class="num">4.87</td><td class="num">8.70</td></tr>
+    <tr><td class="num">5</td><td>Swathi Sharma</td><td class="num">26</td><td class="num">&#8377;11,453</td><td class="num">4.08</td><td class="num">9.38</td></tr>
+  </tbody>
+</table>
+<p>Earnings track trip count more than fare size, which is expected in a short extract. The
+interesting column is cancellation: Q11 lists the drivers whose cancellation rate sits above
+the fleet's 12.6%, and Q5 ranks the top three earners inside every pickup zone, the two
+reports an operations team would actually use.</p>
+
+<h3>6.5 Settlement mix</h3>
+<figure>
+  <img src="../analysis/charts/05_payment_mix.png" alt="Payment method mix">
+  <figcaption><b>Figure 6.</b> UPI carries 54% of settled value (&#8377;277,298), cash 25.5%,
+  cards 12.6% and wallets 8%. Cash is the only method that produces pending settlements.</figcaption>
+</figure>
+
+<h3>6.6 Monthly volume</h3>
+<table>
+  <thead><tr><th>Month</th><th class="num">Completed trips</th><th class="num">Revenue</th><th>Note</th></tr></thead>
+  <tbody>
+    <tr><td>2025-09</td><td class="num">201</td><td class="num">&#8377;77,776</td><td>partial, extract starts 22 Sep</td></tr>
+    <tr><td>2025-10</td><td class="num">598</td><td class="num">&#8377;248,543</td><td>first full month</td></tr>
+    <tr><td>2025-11</td><td class="num">433</td><td class="num">&#8377;180,978</td><td>partial, extract ends 21 Nov</td></tr>
+  </tbody>
+</table>
+<p>The month-on-month query is written with <code>LAG</code> and works, but two of the three
+months are incomplete, so the growth figure is only meaningful once the extract covers whole
+calendar months. This is stated rather than silently plotted.</p>
+</section>
+
+<!-- ============================ 7 ============================ -->
+<section>
+<h2>7. The document store</h2>
+
+<p>A trip's GPS trace is a list attached to one entity and read as a unit. In the relational
+schema it would be a <code>trip_gps</code> table of about 38,000 rows joined on every read;
+in a document it is an embedded array. The collection holds 1,232 documents with 38,456 pings.</p>
+
+<pre><code>{
+  "trip_id": 653, "driver_id": 41, "vehicle_category": "sedan",
+  "pickup":  { "zone": "MG Road",
+               "loc": { "type": "Point", "coordinates": [77.6042, 12.9748] } },
+  "dropoff": { "zone": "Whitefield",
+               "loc": { "type": "Point", "coordinates": [77.7511, 12.9702] } },
+  "started_at": "2025-10-03T09:12:00Z", "distance_km": 18.55,
+  "duration_min": 46.0, "surge_multiplier": 1.4, "avg_speed_kmph": 24.2,
+  "route":   { "type": "LineString", "coordinates": [ [77.6042, 12.9748], "..." ] },
+  "samples": [ { "seq": 0, "ts": "2025-10-03T09:12:00Z",
+                 "loc": { "type": "Point", "coordinates": [77.6042, 12.9748] },
+                 "speed_kmph": 11.4, "heading_deg": 214 } ],
+  "device":  { "make": "Samsung", "model": "Galaxy A54", "os": "Android 14" },
+  "app_version": "9.0.0"
+}</code></pre>
+
+<table>
+  <thead><tr><th>Index</th><th>Type</th><th>Serves</th></tr></thead>
+  <tbody>
+    <tr><td><code>route</code></td><td>2dsphere</td><td>trips whose route passes near a point (<code>$near</code>)</td></tr>
+    <tr><td><code>samples.loc</code></td><td>2dsphere, multikey</td><td>pings inside a polygon (<code>$geoWithin</code>)</td></tr>
+    <tr><td><code>pickup.loc</code></td><td>2dsphere</td><td>trips that started near a point (<code>$geoNear</code>)</td></tr>
+    <tr><td><code>(driver_id, started_at)</code></td><td>compound</td><td>a driver's recent trips</td></tr>
+    <tr><td><code>pickup.zone</code>, <code>started_at</code></td><td>single field</td><td>zone and time reports</td></tr>
+  </tbody>
+</table>
+
+<p>A JSON Schema validator on the collection requires the ids, the pickup and drop-off, a
+LineString route and at least two pings with a timestamp, location and speed. CRUD is
+demonstrated on a synthetic document: insert, project, read back the last trips of one
+driver, append a ping and correct the distance, delete, then list the indexes.</p>
+
+<h3>Aggregation results</h3>
+<table>
+  <thead><tr><th>Pipeline</th><th>Technique</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>Demand by zone and time band</td><td><code>$switch</code> + <code>$group</code></td><td>evening peak dominates business zones</td></tr>
+    <tr><td>Driver distance leaderboard</td><td><code>$group</code> with <code>$sum</code>/<code>$avg</code></td><td>top driver logged 528 km across 31 trips</td></tr>
+    <tr><td>Speed profile and harsh events</td><td><code>$filter</code>, <code>$size</code>, <code>$switch</code></td><td>53 trips contain a ping above 80 km/h</td></tr>
+    <tr><td>Busiest OD pairs</td><td>nested-field <code>$group</code></td><td>Majestic &rarr; Bellandur leads with 10 trips</td></tr>
+    <tr><td>Daily volume and app version split</td><td><code>$facet</code>, <code>$dateToString</code></td><td>all app versions report, no orphan client</td></tr>
+    <tr><td>Surge band buckets</td><td><code>$bucket</code></td><td>pace is flat at 21.5&ndash;22.1 km/h across bands</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <strong>Geospatial queries.</strong> <code>$geoNear</code> on <code>pickup.loc</code> answers
+  "which trips started within 1.5 km of MG Road"; <code>$geoWithin</code> counts pings inside a
+  1 km box around the same point; <code>$near</code> on the <code>route</code> LineString answers
+  "which trips passed within 300 m". All three are index-backed, and all three would need
+  PostGIS in the relational store.
+</div>
+</section>
+
+<!-- ============================ 8 ============================ -->
+<section>
+<h2>8. SQL versus NoSQL on the same questions</h2>
+
+<p>Two questions, two winners.</p>
+
+<p><b>Average speed per time band.</b> In MongoDB this is one <code>$group</code>, because the
+pings already sit inside the document. In PostgreSQL it needs a ping table with 38,000 rows,
+a join back to trips and a grouping &mdash; more rows, bigger indexes, slower scans, for a report
+that always reads a whole trip at once.</p>
+
+<p><b>Revenue by zone with rider segments.</b> In SQL this is four joins plus a window function,
+and the planner does it well. In MongoDB it would mean <code>$lookup</code> across collections
+&mdash; the document store would lose, and lose badly once the collections grow.</p>
+
+<table>
+  <thead><tr><th>Concern</th><th>PostgreSQL</th><th>MongoDB</th></tr></thead>
+  <tbody>
+    <tr><td>Integrity</td><td>Foreign keys, checks, triggers, transactions</td><td>Validator only; no cross-document keys</td></tr>
+    <tr><td>One trip with its path</td><td>join against 38k rows</td><td>single document read</td></tr>
+    <tr><td>Geospatial</td><td>PostGIS extension required</td><td>built-in 2dsphere indexes</td></tr>
+    <tr><td>Cross-entity reporting</td><td>native joins and window functions</td><td><code>$lookup</code>, or duplicated data</td></tr>
+    <tr><td>Schema change</td><td><code>ALTER TABLE</code> on a large table</td><td>new field appears per document</td></tr>
+    <tr><td>Money</td><td>exact <code>numeric</code> with constraints</td><td>possible, but nothing enforces the rules</td></tr>
+  </tbody>
+</table>
+
+<p>The design rule that falls out of this is simple: transactional truth in PostgreSQL,
+high-volume detail attached to one entity in MongoDB, and never the reverse.</p>
+</section>
+
+<!-- ============================ 9 ============================ -->
+<section>
+<h2>9. Findings</h2>
+
+<ol>
+  <li><b>Demand is bimodal.</b> 63% of requests arrive in two blocks, 08:00&ndash;10:59 and
+      17:00&ndash;20:59. Fleet incentives should be scheduled against those blocks rather than
+      spread evenly.</li>
+  <li><b>Airport trips distort revenue rankings.</b> Airport pickups average over
+      &#8377;1,000 against a fleet average of &#8377;412. Ranking zones by revenue alone rewards
+      distance; ranking by trips rewards density. Both views are in the dashboard.</li>
+  <li><b>Surge is not costing bookings.</b> Completion stays within 76&ndash;84% across all surge
+      bands, so the pricing lever is close to free in demand terms. The weakest band is the
+      middle one, which is a sample-size effect rather than a policy signal.</li>
+  <li><b>Cancellation is the real driver-quality problem.</b> Fleet-wide 12.6%, but the worst
+      drivers sit above 14% with no compensating earnings. Q11 isolates them against the fleet
+      benchmark in one query.</li>
+  <li><b>Cash is the collection risk.</b> A quarter of settled value moves through cash, and it
+      is the only method that leaves pending settlements.</li>
+  <li><b>Ratings skew high.</b> Mean 4.45 with 47 trips rated two stars or fewer. Those 47 are
+      the useful population for driver coaching; the aggregate hides them.</li>
+  <li><b>Telemetry corroborates the congestion story.</b> Average speed is lowest in the evening
+      band, exactly where demand peaks: more cars on the road at the moment of highest demand.</li>
+</ol>
+</section>
+
+<!-- ============================ 10 ============================ -->
+<section>
+<h2>10. Reproducing and running the project</h2>
+
+<pre><code>./run.sh                # start services, rebuild both stores, run every query,
+                        # execute the notebook, serve the dashboard on :3000
+./run.sh --load-only    # only rebuild the two databases
+./run.sh --check        # re-run the query pack and aggregations, keep the results
+./run.sh --no-notebook  # everything except the notebook execution</code></pre>
+
+<p>Outputs land in <code>analysis/results/queries_output.txt</code> (17 queries) and
+<code>analysis/results/mongodb_output.txt</code> (CRUD, six pipelines, four geospatial
+queries), plus eight charts in <code>analysis/charts/</code>. The dashboard reads
+<code>vw_driver_performance</code>, <code>vw_od_matrix</code> and
+<code>vw_daily_revenue</code> live, and exposes <code>/api/kpis</code> for the same numbers
+as JSON.</p>
+
+<h3>Verification performed</h3>
+<table>
+  <thead><tr><th>Check</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>Clean rebuild from an empty schema</td><td>1,508 trips, 1,232 fares, 1,232 payments loaded without error</td></tr>
+    <tr><td>Query pack and MongoDB scripts</td><td>0 errors across both saved outputs</td></tr>
+    <tr><td>Triggers</td><td>8 demo trips priced automatically, 24 audit rows written</td></tr>
+    <tr><td>Notebook</td><td>Executes end to end, 0 error outputs, 8 inline charts</td></tr>
+    <tr><td>Dashboard</td><td>Loads at 390 px and 1280 px with no overflow, clipping or overlap</td></tr>
+  </tbody>
+</table>
+
+<h3>Limitations and next steps</h3>
+<ul>
+  <li>The data is synthetic. The schema and queries do not depend on that, but the absolute
+      numbers are illustrative.</li>
+  <li>Two of the three months are partial, so growth figures are not yet a trend.</li>
+  <li>Telemetry is capped at roughly one ping per 350 m; a production feed would use a
+      time-series collection or a partitioned table.</li>
+  <li>Next: rider churn modelling on the activity view, driver matching on the OD matrix, and
+      a materialised view for the zone-hour aggregates once the volume grows.</li>
+</ul>
+
+<footer class="end">
+  RideShare &middot; DBMS for Analytics project 10 &middot; source: <code>sql/</code>,
+  <code>mongodb/</code>, <code>notebooks/rideshare_analysis.ipynb</code>,
+  <code>docs/design.md</code>, <code>docs/sql_vs_nosql.md</code>.
+  All figures in this report were read from the running database at the time of writing.
+</footer>
+</section>
+
+</div>
+</body>
+</html>

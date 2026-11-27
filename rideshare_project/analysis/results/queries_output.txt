@@ -1,0 +1,323 @@
+SET
+
+Q1. KPI summary: how many trips, what completion rate, what revenue?
+    Technique: conditional aggregation (FILTER) in one pass.
+
+ total_requests | completed | cancelled | cancellation_pct | avg_km | gross_revenue 
+----------------+-----------+-----------+------------------+--------+---------------
+           1508 |      1232 |       190 |            12.60 |  13.92 |     507297.79
+(1 row)
+
+
+Q2. Which pickup zones generate the most revenue per trip?
+    Technique: multi-table join + GROUP BY ... HAVING + ordering.
+
+     zone_name      |  zone_type  | trips | revenue  | avg_fare | avg_km | avg_surge 
+--------------------+-------------+-------+----------+----------+--------+-----------
+ Kempegowda Airport | airport     |    39 | 40228.32 |  1031.50 |  37.13 |      1.27
+ Whitefield         | business    |    57 | 33270.90 |   583.70 |  20.79 |      1.21
+ Electronic City    | business    |    55 | 28198.45 |   512.70 |  19.50 |      1.19
+ Bellandur          | business    |    65 | 27402.46 |   421.58 |  14.23 |      1.20
+ Majestic           | transit     |    71 | 26488.63 |   373.08 |  11.90 |      1.32
+ HSR Layout         | nightlife   |    62 | 24768.24 |   399.49 |  12.81 |      1.28
+ Yeshwanthpur       | residential |    51 | 24274.95 |   475.98 |  15.78 |      1.26
+ Chickpete          | business    |    68 | 23913.74 |   351.67 |  10.96 |      1.21
+ KR Puram           | transit     |    48 | 21960.19 |   457.50 |  15.39 |      1.25
+ Shivajinagar       | business    |    62 | 21377.67 |   344.80 |  10.83 |      1.25
+(10 rows)
+
+
+Q3. When is demand highest? Trip requests by hour of day.
+    Technique: date-part extraction + aggregation + percentage share
+               with a window function.
+
+ hour_of_day | requests | completed | avg_surge | pct_of_demand 
+-------------+----------+-----------+-----------+---------------
+           9 |      180 |       156 |      1.48 |         11.94
+           8 |      177 |       141 |      1.55 |         11.74
+           7 |      137 |       114 |      1.00 |          9.08
+          19 |      132 |       105 |      1.50 |          8.75
+          10 |      128 |       110 |      1.00 |          8.49
+          18 |      127 |        98 |      1.49 |          8.42
+          17 |      119 |        97 |      1.00 |          7.89
+          20 |       94 |        69 |      1.56 |          6.23
+          21 |       64 |        56 |      1.00 |          4.24
+          11 |       51 |        43 |      1.00 |          3.38
+(10 rows)
+
+
+Q4. Driver league table: earnings, rating and rank.
+    Technique: window functions RANK() and NTILE() over a view.
+
+  driver_name   | completed_trips | total_earnings | avg_rider_rating | cancellation_pct | earnings_rank | earnings_quartile | percentile 
+----------------+-----------------+----------------+------------------+------------------+---------------+-------------------+------------
+ Pooja Patel    |              31 |       16011.85 |             4.48 |             5.88 |             1 |                 1 |      100.0
+ Manish Gowda   |              22 |       12590.01 |             4.24 |            13.79 |             2 |                 1 |       98.6
+ Chetan Shetty  |              16 |       12561.35 |             4.43 |            14.29 |             3 |                 1 |       97.1
+ Ishita Joshi   |              19 |       11875.02 |             4.87 |             8.70 |             4 |                 1 |       95.7
+ Swathi Sharma  |              26 |       11452.81 |             4.08 |             9.38 |             5 |                 1 |       94.3
+ Rohan Gowda    |              22 |       11171.64 |             4.53 |            15.38 |             6 |                 1 |       92.9
+ Bharath Singh  |              21 |       10772.12 |             4.84 |            23.33 |             7 |                 1 |       91.4
+ Aarav Naidu    |              21 |       10634.43 |             4.67 |            11.54 |             8 |                 1 |       90.0
+ Zara Sharma    |              25 |       10468.81 |             4.55 |             0.00 |             9 |                 1 |       88.6
+ Swathi Prabhu  |              15 |       10350.45 |             3.85 |            23.81 |            10 |                 1 |       87.1
+ Sanjana Shenoy |              20 |       10314.39 |             4.75 |             0.00 |            11 |                 1 |       85.7
+ Yash Iyer      |              25 |       10229.86 |             4.29 |             7.14 |            12 |                 1 |       84.3
+ Deepa Shetty   |              19 |       10039.15 |             4.17 |            16.67 |            13 |                 1 |       82.9
+ Ananya Acharya |              15 |        9857.71 |             4.50 |             5.56 |            14 |                 1 |       81.4
+ Akash Menon    |              16 |        9456.97 |             4.57 |            10.53 |            15 |                 1 |       80.0
+(15 rows)
+
+
+Q5. Top 3 earning drivers inside every pickup zone.
+    Technique: window function in a subquery (top-N per group).
+
+     zone_name      | rnk |    full_name     | trips | earnings 
+--------------------+-----+------------------+-------+----------
+ BTM Layout         |   1 | Imran Joshi      |     2 |  1078.72
+ BTM Layout         |   2 | Rahul Krishnan   |     2 |  1003.27
+ BTM Layout         |   3 | Suhas Desai      |     4 |   922.90
+ Banashankari       |   1 | Swathi Prabhu    |     2 |  1279.27
+ Banashankari       |   2 | Jyothi Patel     |     1 |  1134.41
+ Banashankari       |   3 | Rahul Krishnan   |     2 |  1082.65
+ Bellandur          |   1 | Suhas Desai      |     3 |  1791.65
+ Bellandur          |   2 | Lakshmi Iyer     |     2 |  1416.56
+ Bellandur          |   3 | Uday Gowda       |     1 |  1303.17
+ Bommanahalli       |   1 | Chetan Shetty    |     1 |  2038.11
+ Bommanahalli       |   2 | Bharath Singh    |     3 |  1190.22
+ Bommanahalli       |   3 | Bharath Kumar    |     3 |  1166.67
+ Brigade Road       |   1 | Ishita Joshi     |     1 |  2164.81
+ Brigade Road       |   2 | Sanjana Shenoy   |     2 |  1472.03
+ Brigade Road       |   3 | Kavya Singh      |     2 |  1349.88
+ Chickpete          |   1 | Swathi Sharma    |     4 |  1950.96
+ Chickpete          |   2 | Chetan Shetty    |     3 |  1587.91
+ Chickpete          |   3 | Aarav Naidu      |     3 |  1339.63
+ Domlur             |   1 | Ishita Joshi     |     2 |   881.43
+ Domlur             |   2 | Divya Naidu      |     3 |   868.72
+ Domlur             |   3 | Deepa Hegde      |     2 |   650.74
+ Electronic City    |   1 | Aakash Kulkarni  |     4 |  1877.53
+ Electronic City    |   2 | Aakash Desai     |     2 |  1683.12
+ Electronic City    |   3 | Swathi Sharma    |     3 |  1646.44
+ HSR Layout         |   1 | Swathi Prabhu    |     2 |  1795.03
+ HSR Layout         |   2 | Aakash Desai     |     3 |  1638.51
+ HSR Layout         |   3 | Sahana Singh     |     4 |  1224.27
+ Hebbal Flyover     |   1 | Pooja Patel      |     2 |  1175.15
+ Hebbal Flyover     |   2 | Yash Shetty      |     2 |  1112.17
+ Hebbal Flyover     |   3 | Ishita Joshi     |     2 |   966.32
+ Indiranagar        |   1 | Jyothi Patel     |     2 |  1202.63
+ Indiranagar        |   2 | Sahana Menon     |     2 |  1198.83
+ Indiranagar        |   3 | Akash Menon      |     2 |  1109.18
+ JP Nagar           |   1 | Deepa Shetty     |     3 |  3123.15
+ JP Nagar           |   2 | Suhas Singh      |     2 |  1091.70
+ JP Nagar           |   3 | Bharath Singh    |     1 |   934.74
+ Jayanagar          |   1 | Manish Gowda     |     2 |  1135.62
+ Jayanagar          |   2 | Swathi Prabhu    |     2 |  1107.36
+ Jayanagar          |   3 | Bharath Singh    |     2 |   970.69
+ KR Puram           |   1 | Chetan Shetty    |     1 |  1582.94
+ KR Puram           |   2 | Pooja Patel      |     3 |  1442.99
+ KR Puram           |   3 | Riya Bhat        |     3 |  1438.30
+ Kempegowda Airport |   1 | Ananya Acharya   |     2 |  2923.17
+ Kempegowda Airport |   2 | Yash Iyer        |     3 |  2834.86
+ Kempegowda Airport |   3 | Zara Sharma      |     2 |  2454.05
+ Koramangala        |   1 | Chetan Shetty    |     2 |  1532.79
+ Koramangala        |   2 | Divya Naidu      |     3 |  1525.66
+ Koramangala        |   3 | Lakshmi Kulkarni |     3 |  1383.42
+ MG Road            |   1 | Shreya Prabhu    |     1 |  1288.98
+ MG Road            |   2 | Imran Joshi      |     1 |   904.48
+ MG Road            |   3 | Aarav Naidu      |     1 |   903.91
+ Majestic           |   1 | Yash Krishnan    |     4 |  1705.64
+ Majestic           |   2 | Divya Naidu      |     3 |  1596.91
+ Majestic           |   3 | Sahana Singh     |     3 |  1471.89
+ Malleshwaram       |   1 | Bharath Singh    |     2 |  1216.78
+ Malleshwaram       |   2 | Meera Rao        |     5 |  1200.98
+ Malleshwaram       |   3 | Manish Gowda     |     2 |  1193.25
+ Marathahalli       |   1 | Deepa Shetty     |     3 |  1901.02
+ Marathahalli       |   2 | Nikhil Acharya   |     3 |  1849.88
+ Marathahalli       |   3 | Sanjana Shenoy   |     2 |  1406.92
+ Rajajinagar        |   1 | Bharath Singh    |     3 |  2039.26
+ Rajajinagar        |   2 | Farhan Patel     |     2 |  1142.69
+ Rajajinagar        |   3 | Sahana Menon     |     1 |   906.21
+ Shivajinagar       |   1 | Rohan Gowda      |     2 |  1748.97
+ Shivajinagar       |   2 | Suhas Desai      |     2 |  1228.83
+ Shivajinagar       |   3 | Varun Naidu      |     2 |   996.75
+ Whitefield         |   1 | Manish Gowda     |     3 |  2700.05
+ Whitefield         |   2 | Jatin Nair       |     3 |  2327.89
+ Whitefield         |   3 | Aarav Naidu      |     3 |  2102.45
+ Yeshwanthpur       |   1 | Meera Gowda      |     2 |  1664.93
+ Yeshwanthpur       |   2 | Aarav Naidu      |     2 |  1538.41
+ Yeshwanthpur       |   3 | Shreya Prabhu    |     2 |  1489.68
+(72 rows)
+
+
+Q6. Do big spenders differ from the average rider?
+    Technique: CTE + window AVG as a comparison baseline.
+
+   full_name    | trips |  spend  | avg_rider_spend | delta_vs_avg |    segment    
+----------------+-------+---------+-----------------+--------------+---------------
+ Vikram Kumar   |    15 | 7650.81 |         3585.89 |      4064.92 | high value
+ Sneha Hegde    |    13 | 7319.85 |         3585.89 |      3733.96 | high value
+ Meera Nair     |    14 | 7172.55 |         3585.89 |      3586.66 | high value
+ Arjun Shenoy   |    12 | 7149.62 |         3585.89 |      3563.73 | above average
+ Uday Kulkarni  |    14 | 7053.36 |         3585.89 |      3467.47 | above average
+ Meera Kamath   |    15 | 6093.88 |         3585.89 |      2507.99 | above average
+ Jatin Acharya  |     9 | 5977.61 |         3585.89 |      2391.72 | above average
+ Tarun Patel    |    10 | 5961.19 |         3585.89 |      2375.30 | above average
+ Sneha Shenoy   |     9 | 5821.65 |         3585.89 |      2235.76 | above average
+ Kiran Acharya  |    10 | 5704.27 |         3585.89 |      2118.38 | above average
+ Zara Desai     |     9 | 5662.30 |         3585.89 |      2076.41 | above average
+ Arjun Desai    |    13 | 5609.50 |         3585.89 |      2023.61 | above average
+ Bhavya Acharya |    12 | 5585.03 |         3585.89 |      1999.14 | above average
+ Rakesh Kumar   |    12 | 5492.55 |         3585.89 |      1906.66 | above average
+ Sneha Singh    |    12 | 5449.42 |         3585.89 |      1863.53 | above average
+(15 rows)
+
+
+Q7. Month over month revenue growth.
+    Technique: date_trunc + LAG() window function.
+
+   month    | trips |  revenue  | prev_month | growth_pct 
+------------+-------+-----------+------------+------------
+ 2025-09-01 |   201 |  77776.32 |            |           
+ 2025-10-01 |   598 | 248543.12 |   77776.32 |      219.6
+ 2025-11-01 |   433 | 180978.35 |  248543.12 |      -27.2
+(3 rows)
+
+
+Q8. Payment behaviour: method mix and settlement status.
+    Technique: two-way aggregation + window share.
+
+ payment_method | payments |  amount   | pct_of_payments | paid | pending | failed 
+----------------+----------+-----------+-----------------+------+---------+--------
+ upi            |      665 | 277297.93 |            54.0 |  653 |       0 |     12
+ cash           |      314 | 122721.27 |            25.5 |  299 |       9 |      6
+ card           |      154 |  64572.32 |            12.5 |  150 |       0 |      4
+ wallet         |       99 |  42706.27 |             8.0 |   99 |       0 |      0
+(4 rows)
+
+
+Q9. Which routes are busiest, and what do they earn?
+    Technique: querying a pre-aggregated view.
+
+ pickup_zone  |  dropoff_zone   | trip_count | avg_distance_km | avg_fare | est_revenue 
+--------------+-----------------+------------+-----------------+----------+-------------
+ Majestic     | Bellandur       |         10 |           16.18 |   503.04 |        5030
+ Chickpete    | Shivajinagar    |          9 |            4.74 |   195.51 |        1760
+ Brigade Road | Chickpete       |          8 |            4.21 |   170.28 |        1362
+ Indiranagar  | Malleshwaram    |          8 |           10.92 |   304.61 |        2437
+ Whitefield   | Indiranagar     |          7 |           15.33 |   417.71 |        2924
+ Majestic     | Brigade Road    |          7 |            4.94 |   220.99 |        1547
+ Koramangala  | Electronic City |          7 |           13.79 |   434.69 |        3043
+ Yeshwanthpur | Chickpete       |          7 |            8.94 |   220.61 |        1544
+ Malleshwaram | Indiranagar     |          7 |           11.12 |   286.13 |        2003
+ Brigade Road | Shivajinagar    |          7 |            1.95 |   113.95 |         798
+ HSR Layout   | KR Puram        |          7 |           15.40 |   474.04 |        3318
+ Indiranagar  | JP Nagar        |          6 |           12.31 |   263.04 |        1578
+(12 rows)
+
+
+Q10. Does surge pricing hurt completion?
+     Technique: CASE bucketing + grouped comparison.
+
+ surge_band | requests | completed | completion_pct | avg_wait_min 
+------------+----------+-----------+----------------+--------------
+ 1.00-1.19  |      862 |       746 |           86.5 |         3.84
+ 1.20-1.49  |      238 |       191 |           80.3 |         2.61
+ 1.50-1.79  |      124 |       107 |           86.3 |         2.31
+ 1.80+      |      229 |       188 |           82.1 |         2.45
+(4 rows)
+
+
+Q11. Which drivers cancel more often than the fleet average?
+     Technique: HAVING with a scalar subquery as the benchmark.
+
+  driver_name   | total_trips | cancelled_trips | cancellation_pct | fleet_cancellation_pct 
+----------------+-------------+-----------------+------------------+------------------------
+ Vikram Acharya |          21 |               6 |            28.57 |                  12.60
+ Sahana Singh   |          32 |               9 |            28.13 |                  12.60
+ Uday Gowda     |          26 |               7 |            26.92 |                  12.60
+ Kavya Singh    |          21 |               5 |            23.81 |                  12.60
+ Swathi Prabhu  |          21 |               5 |            23.81 |                  12.60
+ Bharath Singh  |          30 |               7 |            23.33 |                  12.60
+ Kavya Kulkarni |          18 |               4 |            22.22 |                  12.60
+ Vidya Menon    |          24 |               5 |            20.83 |                  12.60
+ Pranav Menon   |          15 |               3 |            20.00 |                  12.60
+ Tanvi Rao      |          15 |               3 |            20.00 |                  12.60
+(10 rows)
+
+
+Q12. Rider retention: monthly active riders and repeat rate.
+     Technique: date_trunc + COUNT(DISTINCT) + window share.
+
+   month    | active_riders | trips | trips_per_rider | pct_of_peak 
+------------+---------------+-------+-----------------+-------------
+ 2025-09-01 |           115 |   201 |            1.75 |        78.2
+ 2025-10-01 |           147 |   598 |            4.07 |       100.0
+ 2025-11-01 |           143 |   433 |            3.03 |        97.3
+(3 rows)
+
+
+Q13. Are poorly rated trips also the cheapest / shortest?
+     Technique: bucketed aggregation over joined rating data.
+
+ driver_rating | trips | avg_fare | avg_km | avg_min | comments 
+---------------+-------+----------+--------+---------+----------
+             1 |    11 |   285.86 |   9.89 |    25.7 |       11
+             2 |    36 |   438.50 |  15.79 |    44.4 |       36
+             3 |    71 |   454.76 |  14.36 |    42.1 |        0
+             4 |   319 |   406.01 |  13.95 |    41.1 |        0
+             5 |   686 |   411.30 |  13.94 |    40.5 |      174
+(5 rows)
+
+
+Q14. Which zones are served but never used as a drop-off point?
+     Technique: NOT EXISTS.
+
+ zone_id | zone_name | zone_type 
+---------+-----------+-----------
+(0 rows)
+
+
+Q15. Who are the riders with no completed trip at all?
+     Technique: anti-join (LEFT JOIN ... IS NULL).
+
+ rider_id | full_name | signup_date | cancelled_requests 
+----------+-----------+-------------+--------------------
+(0 rows)
+
+
+Q16. Weekday vs weekend demand by zone type.
+     Technique: set operation (UNION ALL) over two filtered aggregates.
+
+ period  |  zone_type  | trips | avg_fare 
+---------+-------------+-------+----------
+ weekend | residential |   113 |   333.54
+ weekend | business    |   100 |   383.00
+ weekend | transit     |    59 |   454.62
+ weekend | nightlife   |    50 |   340.56
+ weekend | airport     |    11 |  1095.94
+ weekday | business    |   314 |   415.22
+ weekday | residential |   296 |   387.24
+ weekday | transit     |   139 |   405.04
+ weekday | nightlife   |   122 |   376.44
+ weekday | airport     |    28 |  1006.18
+(10 rows)
+
+
+Q17. Index check: how does the planner answer "peak-hour trips"?
+     Technique: EXPLAIN (ANALYZE, BUFFERS) on the indexed timestamp.
+
+                                                                             QUERY PLAN                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=0.021..0.021 rows=1.00 loops=1)
+   Buffers: shared hit=3
+   ->  Index Only Scan using idx_trips_requested_at on trips (actual time=0.018..0.018 rows=5.00 loops=1)
+         Index Cond: ((requested_at >= '2025-10-06 18:00:00'::timestamp without time zone) AND (requested_at < '2025-10-06 21:00:00'::timestamp without time zone))
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=10
+ Planning Time: 0.074 ms
+ Execution Time: 0.037 ms
+(11 rows)
+

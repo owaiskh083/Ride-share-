@@ -1,0 +1,648 @@
+
+=== 0. Collection statistics ===
+[
+  {
+    documents: 1232,
+    gps_pings: 38456,
+    earliest: ISODate('2025-09-22T03:03:25.000Z'),
+    latest: ISODate('2025-11-21T10:17:00.000Z'),
+    avg_distance_km: 13.92
+  }
+]
+
+=== 1. Schema validator attached to trip_telemetry ===
+{
+  validator: {
+    '$jsonSchema': {
+      bsonType: 'object',
+      required: [
+        'trip_id',
+        'driver_id',
+        'pickup',
+        'dropoff',
+        'started_at',
+        'route',
+        'samples'
+      ],
+      properties: {
+        trip_id: {
+          bsonType: 'long',
+          description: 'must be the SQL trip id (long)'
+        },
+        driver_id: {
+          bsonType: [
+            'int',
+            'long'
+          ]
+        },
+        distance_km: {
+          bsonType: [
+            'double',
+            'int'
+          ],
+          minimum: 0
+        },
+        route: {
+          bsonType: 'object',
+          required: [
+            'type',
+            'coordinates'
+          ],
+          properties: {
+            type: {
+              enum: [
+                'LineString'
+              ]
+            },
+            coordinates: {
+              bsonType: 'array',
+              minItems: 2
+            }
+          }
+        },
+        samples: {
+          bsonType: 'array',
+          minItems: 2,
+          items: {
+            bsonType: 'object',
+            required: [
+              'ts',
+              'loc',
+              'speed_kmph'
+            ],
+            properties: {
+              speed_kmph: {
+                bsonType: [
+                  'double',
+                  'int'
+                ],
+                minimum: 0
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  validationLevel: 'moderate',
+  validationAction: 'warn'
+}
+
+=== 2. CREATE: insert one synthetic trip document ===
+inserted _id: ObjectId('6b09a705029c6599d1244444')
+
+=== 3. READ: fetch it back with a projection ===
+{
+  trip_id: Long('900001'),
+  pickup: {
+    zone: 'MG Road'
+  },
+  dropoff: {
+    zone: 'Koramangala'
+  },
+  distance_km: 6.4,
+  samples: [
+    {
+      speed_kmph: 12
+    },
+    {
+      speed_kmph: 18.5
+    }
+  ]
+}
+
+=== 4. READ: driver 7's last two trips (compound index scan) ===
+[
+  {
+    trip_id: Long('900001'),
+    started_at: ISODate('2025-11-24T09:10:00.000Z'),
+    distance_km: 6.4
+  },
+  {
+    trip_id: 1507,
+    started_at: ISODate('2025-11-21T10:10:00.000Z'),
+    distance_km: 13.5
+  }
+]
+
+=== 5. UPDATE: append a GPS ping and correct the distance ===
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+samples now: 3
+
+=== 6. DELETE: remove the demo document ===
+{
+  acknowledged: true,
+  deletedCount: 1
+}
+remaining documents: 1232
+
+=== 7. Index inventory ===
+  _id_                   {"_id":1}
+  ix_route_2dsphere      {"route":"2dsphere"}
+  ix_sample_2dsphere     {"samples.loc":"2dsphere"}
+  ix_pickup_2dsphere     {"pickup.loc":"2dsphere"}
+  ix_driver_started      {"driver_id":1,"started_at":-1}
+  ix_pickup_zone         {"pickup.zone":1}
+  ix_started_at          {"started_at":-1}
+
+=== A1. Demand by pickup zone and time band ===
+[
+  {
+    trips: 32,
+    zone: 'Majestic',
+    band: '11-15 midday',
+    avg_km: 9.93,
+    avg_surge: 1.32
+  },
+  {
+    trips: 28,
+    zone: 'Shivajinagar',
+    band: '11-15 midday',
+    avg_km: 11.34,
+    avg_surge: 1.26
+  },
+  {
+    trips: 27,
+    zone: 'Electronic City',
+    band: '11-15 midday',
+    avg_km: 19.51,
+    avg_surge: 1.32
+  },
+  {
+    trips: 26,
+    zone: 'Chickpete',
+    band: '11-15 midday',
+    avg_km: 11.32,
+    avg_surge: 1.16
+  },
+  {
+    trips: 25,
+    zone: 'Bellandur',
+    band: '11-15 midday',
+    avg_km: 13.34,
+    avg_surge: 1.26
+  },
+  {
+    trips: 24,
+    zone: 'HSR Layout',
+    band: '11-15 midday',
+    avg_km: 12.97,
+    avg_surge: 1.42
+  },
+  {
+    trips: 24,
+    zone: 'Domlur',
+    band: '11-15 midday',
+    avg_km: 8.03,
+    avg_surge: 1.25
+  },
+  {
+    trips: 23,
+    zone: 'Bommanahalli',
+    band: '11-15 midday',
+    avg_km: 13.59,
+    avg_surge: 1.17
+  },
+  {
+    trips: 23,
+    zone: 'Whitefield',
+    band: '11-15 midday',
+    avg_km: 19.64,
+    avg_surge: 1.27
+  },
+  {
+    trips: 23,
+    zone: 'Chickpete',
+    band: '00-05 night',
+    avg_km: 9,
+    avg_surge: 1.39
+  }
+]
+
+=== A2. Driver distance leaderboard (telemetry side) ===
+[
+  {
+    trips: 31,
+    driver_id: 12,
+    total_km: 528.4,
+    hours: 26,
+    avg_speed: 21,
+    gps_pings: 1058
+  },
+  {
+    trips: 26,
+    driver_id: 14,
+    total_km: 423.5,
+    hours: 21.2,
+    avg_speed: 21.8,
+    gps_pings: 838
+  },
+  {
+    trips: 25,
+    driver_id: 71,
+    total_km: 415.1,
+    hours: 20.1,
+    avg_speed: 21.4,
+    gps_pings: 790
+  },
+  {
+    trips: 30,
+    driver_id: 60,
+    total_km: 407.8,
+    hours: 20.3,
+    avg_speed: 22.1,
+    gps_pings: 954
+  },
+  {
+    trips: 25,
+    driver_id: 10,
+    total_km: 369.4,
+    hours: 18.7,
+    avg_speed: 21.4,
+    gps_pings: 819
+  },
+  {
+    trips: 23,
+    driver_id: 22,
+    total_km: 369.1,
+    hours: 16.3,
+    avg_speed: 23.6,
+    gps_pings: 766
+  },
+  {
+    trips: 25,
+    driver_id: 13,
+    total_km: 367.6,
+    hours: 17.4,
+    avg_speed: 22.2,
+    gps_pings: 806
+  },
+  {
+    trips: 25,
+    driver_id: 56,
+    total_km: 346.5,
+    hours: 15.4,
+    avg_speed: 22.7,
+    gps_pings: 770
+  },
+  {
+    trips: 22,
+    driver_id: 45,
+    total_km: 346,
+    hours: 17.1,
+    avg_speed: 22.6,
+    gps_pings: 714
+  },
+  {
+    trips: 25,
+    driver_id: 47,
+    total_km: 336.9,
+    hours: 14.5,
+    avg_speed: 23.8,
+    gps_pings: 733
+  }
+]
+
+=== A3. Speed profile: how many trips contain a harsh event? ===
+[
+  {
+    trips: 1179,
+    speeding_pings: 0,
+    worst_speed: 51.2,
+    category: 'normal (<60)'
+  },
+  {
+    trips: 53,
+    speeding_pings: 53,
+    worst_speed: 129.9,
+    category: 'harsh (80+)'
+  }
+]
+
+=== A4. Busiest origin-destination pairs (route analytics) ===
+[
+  {
+    trips: 10,
+    route: 'Majestic -> Bellandur',
+    avg_km: 16.2,
+    avg_surge: 1.36
+  },
+  {
+    trips: 9,
+    route: 'Chickpete -> Shivajinagar',
+    avg_km: 4.7,
+    avg_surge: 1.2
+  },
+  {
+    trips: 8,
+    route: 'Brigade Road -> Chickpete',
+    avg_km: 4.2,
+    avg_surge: 1.25
+  },
+  {
+    trips: 8,
+    route: 'Indiranagar -> Malleshwaram',
+    avg_km: 10.9,
+    avg_surge: 1.23
+  },
+  {
+    trips: 7,
+    route: 'Koramangala -> Electronic City',
+    avg_km: 13.8,
+    avg_surge: 1.26
+  },
+  {
+    trips: 7,
+    route: 'Brigade Road -> Shivajinagar',
+    avg_km: 1.9,
+    avg_surge: 1.4
+  },
+  {
+    trips: 7,
+    route: 'Whitefield -> Indiranagar',
+    avg_km: 15.3,
+    avg_surge: 1.31
+  },
+  {
+    trips: 7,
+    route: 'Yeshwanthpur -> Chickpete',
+    avg_km: 8.9,
+    avg_surge: 1.14
+  },
+  {
+    trips: 7,
+    route: 'HSR Layout -> KR Puram',
+    avg_km: 15.4,
+    avg_surge: 1.54
+  },
+  {
+    trips: 7,
+    route: 'Majestic -> Brigade Road',
+    avg_km: 4.9,
+    avg_surge: 1.4
+  }
+]
+
+=== A5. Daily telemetry volume and app-version split ===
+[
+  {
+    by_day: [
+      {
+        trips: 11,
+        pings: 367,
+        day: '2025-11-21'
+      },
+      {
+        trips: 24,
+        pings: 740,
+        day: '2025-11-20'
+      },
+      {
+        trips: 23,
+        pings: 677,
+        day: '2025-11-19'
+      },
+      {
+        trips: 24,
+        pings: 828,
+        day: '2025-11-18'
+      },
+      {
+        trips: 17,
+        pings: 566,
+        day: '2025-11-17'
+      },
+      {
+        trips: 14,
+        pings: 362,
+        day: '2025-11-16'
+      },
+      {
+        trips: 26,
+        pings: 839,
+        day: '2025-11-15'
+      }
+    ],
+    by_app: [
+      {
+        trips: 335,
+        app_version: '9.0.0',
+        avg_speed: 21.4
+      },
+      {
+        trips: 300,
+        app_version: '8.14.2',
+        avg_speed: 22.2
+      },
+      {
+        trips: 300,
+        app_version: '8.15.0',
+        avg_speed: 22.7
+      },
+      {
+        trips: 297,
+        app_version: '8.16.1',
+        avg_speed: 21.6
+      }
+    ]
+  }
+]
+
+=== A6. Surge vs actual pace: does a surge trip move slower? ===
+[
+  {
+    trips: 746,
+    surge_band: 1,
+    avg_km: 14.5,
+    avg_speed: 22.1,
+    avg_pings: 31.5
+  },
+  {
+    trips: 191,
+    surge_band: 1.2,
+    avg_km: 12.7,
+    avg_speed: 21.8,
+    avg_pings: 30.8
+  },
+  {
+    trips: 107,
+    surge_band: 1.5,
+    avg_km: 13.6,
+    avg_speed: 21.5,
+    avg_pings: 31.3
+  },
+  {
+    trips: 188,
+    surge_band: 1.8,
+    avg_km: 13.2,
+    avg_speed: 21.9,
+    avg_pings: 30.4
+  }
+]
+
+=== G1. $geoNear: trips that started within 1.5 km of MG Road ===
+[
+  {
+    trip_id: 653,
+    pickup: {
+      zone: 'MG Road'
+    },
+    dropoff: {
+      zone: 'Whitefield'
+    },
+    distance_km: 18.55,
+    distance_from_mg_road_m: 37
+  },
+  {
+    trip_id: 138,
+    pickup: {
+      zone: 'Brigade Road'
+    },
+    dropoff: {
+      zone: 'Marathahalli'
+    },
+    distance_km: 12.9,
+    distance_from_mg_road_m: 50
+  },
+  {
+    trip_id: 367,
+    pickup: {
+      zone: 'MG Road'
+    },
+    dropoff: {
+      zone: 'JP Nagar'
+    },
+    distance_km: 9.54,
+    distance_from_mg_road_m: 54
+  },
+  {
+    trip_id: 1404,
+    pickup: {
+      zone: 'MG Road'
+    },
+    dropoff: {
+      zone: 'Indiranagar'
+    },
+    distance_km: 5.15,
+    distance_from_mg_road_m: 64
+  },
+  {
+    trip_id: 875,
+    pickup: {
+      zone: 'MG Road'
+    },
+    dropoff: {
+      zone: 'Hebbal Flyover'
+    },
+    distance_km: 9.02,
+    distance_from_mg_road_m: 67
+  }
+]
+
+=== G2. $geoWithin: how many GPS pings fall inside a 1 km box? ===
+[
+  {
+    pings: 192,
+    pickup_zone: 'MG Road',
+    avg_speed: 22.7
+  },
+  {
+    pings: 167,
+    pickup_zone: 'Brigade Road',
+    avg_speed: 22.1
+  },
+  {
+    pings: 139,
+    pickup_zone: 'Shivajinagar',
+    avg_speed: 20.1
+  },
+  {
+    pings: 62,
+    pickup_zone: 'Domlur',
+    avg_speed: 19.5
+  },
+  {
+    pings: 57,
+    pickup_zone: 'Majestic',
+    avg_speed: 20.2
+  },
+  {
+    pings: 57,
+    pickup_zone: 'Malleshwaram',
+    avg_speed: 20.6
+  }
+]
+
+=== G3. Data quality: GPS-derived pace vs billed pace ===
+[
+  {
+    trips: 1110,
+    flag: 'ok',
+    avg_pings: 31.7
+  },
+  {
+    trips: 122,
+    flag: 'mismatch',
+    avg_pings: 26.7
+  }
+]
+
+=== G4. Trips whose route passes within 300 m of MG Road ===
+[
+  {
+    trip_id: 435,
+    pickup: {
+      zone: 'Brigade Road'
+    },
+    dropoff: {
+      zone: 'Hebbal Flyover'
+    },
+    distance_km: 9
+  },
+  {
+    trip_id: 679,
+    pickup: {
+      zone: 'Shivajinagar'
+    },
+    dropoff: {
+      zone: 'Brigade Road'
+    },
+    distance_km: 1.97
+  },
+  {
+    trip_id: 1465,
+    pickup: {
+      zone: 'Electronic City'
+    },
+    dropoff: {
+      zone: 'MG Road'
+    },
+    distance_km: 21.44
+  },
+  {
+    trip_id: 1094,
+    pickup: {
+      zone: 'Yeshwanthpur'
+    },
+    dropoff: {
+      zone: 'MG Road'
+    },
+    distance_km: 9.54
+  },
+  {
+    trip_id: 476,
+    pickup: {
+      zone: 'MG Road'
+    },
+    dropoff: {
+      zone: 'Bellandur'
+    },
+    distance_km: 11.29
+  }
+]

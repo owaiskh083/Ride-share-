@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RideShare - fleet analytics</title>
+<style>
+  :root {
+    --bg: #0b0b10; --surface: #16161d; --line: #26262f;
+    --text: #f5f5f7; --muted: #a1a1aa;
+    --accent: #8b5cf6; --accent2: #19d3c5; --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: end;
+           justify-content: space-between; margin-bottom: 28px; }
+  h1 { font-size: 30px; margin: 0; letter-spacing: -0.02em; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 12px;
+          color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
+          padding: 6px 12px; background: var(--surface); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent2); }
+  .kpis { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+          margin-bottom: 26px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+          padding: 16px 18px; }
+  .card .label { color: var(--muted); font-size: 12px; text-transform: uppercase;
+                 letter-spacing: 0.08em; }
+  .card .value { font-size: 26px; font-weight: 650; margin-top: 6px; letter-spacing: -0.02em; }
+  .card .note { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  h2 { font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase;
+       color: var(--muted); margin: 34px 0 14px; font-weight: 600; }
+  .grid2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .chart { background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+           padding: 10px; }
+  .chart img { width: 100%; height: auto; display: block; border-radius: 8px; }
+  .chart p { margin: 8px 10px 6px; font-size: 13px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px;
+          background: var(--surface); border: 1px solid var(--line);
+          border-radius: 14px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase;
+       letter-spacing: 0.06em; }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 4px; border-radius: 2px; background: var(--accent); display: inline-block;
+         vertical-align: middle; margin-left: 8px; }
+  .err { background: #2a1215; border: 1px solid #5b1f26; color: #fecdd3;
+         padding: 14px 16px; border-radius: 12px; font-size: 13.5px; }
+  footer { margin-top: 44px; color: var(--muted); font-size: 12.5px;
+           border-top: 1px solid var(--line); padding-top: 16px; }
+  code { color: var(--accent2); }
+  a.api { color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--line); }
+  a.api:hover { color: var(--text); }
+  @media (max-width: 560px) {
+    h1 { font-size: 24px; }
+    .card .value { font-size: 22px; }
+    th, td { padding: 9px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Ride<span>Share</span> analytics</h1>
+      <div class="sub">Cab trip and driver performance &middot; PostgreSQL + MongoDB &middot; DBMS for Analytics, project 10</div>
+    </div>
+    <div class="pill"><span class="dot"></span> live from <code>rideshare</code> schema
+      &middot; <a class="api" href="/api/kpis">JSON API</a></div>
+  </header>
+
+  {% if error %}
+    <div class="err"><strong>Database not reachable.</strong> {{ error }}
+      <br>Start PostgreSQL, then run <code>./run.sh</code> to load the schema and data.</div>
+  {% else %}
+  <section class="kpis">
+    <div class="card"><div class="label">Trip requests</div>
+      <div class="value">{{ '{:,}'.format(stats.requests) }}</div>
+      <div class="note">{{ stats.cancelled }} cancelled</div></div>
+    <div class="card"><div class="label">Completion rate</div>
+      <div class="value">{{ stats.completion_pct }}%</div>
+      <div class="note">{{ '{:,}'.format(stats.completed) }} completed</div></div>
+    <div class="card"><div class="label">Gross revenue</div>
+      <div class="value">&#8377;{{ '{:,.0f}'.format(stats.revenue) }}</div>
+      <div class="note">avg &#8377;{{ '{:,.0f}'.format(stats.avg_fare) }} per fare</div></div>
+    <div class="card"><div class="label">Active drivers</div>
+      <div class="value">{{ stats.active_drivers }}</div>
+      <div class="note">{{ stats.avg_rating }} avg rating</div></div>
+    <div class="card"><div class="label">GPS telemetry</div>
+      <div class="value">{{ '{:,}'.format(stats.telemetry_docs) if stats.telemetry_docs is not none else 'offline' }}</div>
+      <div class="note">trip documents in MongoDB</div></div>
+  </section>
+
+  <h2>Demand and pricing</h2>
+  <div class="grid2">
+    <div class="chart">
+      <img src="/chart/01_demand_by_hour.png" alt="Trip requests by hour of day">
+      <p>Two peaks: 08:00-09:00 and 18:00-20:00. Surge is applied in these windows.</p>
+    </div>
+    <div class="chart">
+      <img src="/chart/04_surge_vs_completion.png" alt="Completion rate by surge band">
+      <p>Completion holds at 76-84% across surge bands, so the higher bands earn more per trip.</p>
+    </div>
+    <div class="chart">
+      <img src="/chart/02_revenue_by_zone.png" alt="Revenue by pickup zone">
+      <p>Airport pickups lead on revenue because of distance, not surge.</p>
+    </div>
+    <div class="chart">
+      <img src="/chart/05_payment_mix.png" alt="Payment method mix">
+      <p>UPI dominates; cash is the main source of pending settlement.</p>
+    </div>
+  </div>
+
+  <h2>Driver scorecard</h2>
+  <table>
+    <thead><tr><th>Driver</th><th class="num">Trips</th><th class="num">Earnings</th>
+      <th class="num">Rating</th><th class="num">Cancel %</th></tr></thead>
+    <tbody>
+    {% set top = drivers[0].total_earnings if drivers else 1 %}
+    {% for d in drivers %}
+      <tr>
+        <td>{{ d.driver_name }}</td>
+        <td class="num">{{ d.completed_trips }}</td>
+        <td class="num">&#8377;{{ '{:,.0f}'.format(d.total_earnings) }}
+          <span class="bar" style="width: {{ (60 * d.total_earnings / top)|round(0) }}px"></span></td>
+        <td class="num">{{ d.avg_rider_rating or '-' }}</td>
+        <td class="num">{{ d.cancellation_pct or 0 }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Busiest routes</h2>
+  <table>
+    <thead><tr><th>Pickup</th><th>Drop-off</th><th class="num">Trips</th>
+      <th class="num">Avg km</th><th class="num">Avg fare</th></tr></thead>
+    <tbody>
+    {% for r in routes %}
+      <tr><td>{{ r.pickup_zone }}</td><td>{{ r.dropoff_zone }}</td>
+          <td class="num">{{ r.trip_count }}</td>
+          <td class="num">{{ r.avg_distance_km }}</td>
+          <td class="num">&#8377;{{ '{:,.0f}'.format(r.avg_fare) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <footer>
+    Data: 60 days of seeded trips (1,232 completed). Views: <code>vw_driver_performance</code>,
+    <code>vw_od_matrix</code>, <code>vw_daily_revenue</code>. API: <code>/api/kpis</code>.
+  </footer>
+  {% endif %}
+</div>
+</body>
+</html>
